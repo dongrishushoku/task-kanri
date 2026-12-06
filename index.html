@@ -38,6 +38,8 @@ header.wrap{padding-top:20px;padding-bottom:12px}
 .bub{position:relative;flex:1;background:var(--card);border-radius:14px;padding:8px 12px}
 .bub::before{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right-color:var(--card);border-left:0}
 .bub h1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gb{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bub h1 span{font-size:12px;color:var(--mut);font-weight:500;white-space:nowrap}
 header h1{font-size:18px;line-height:1.2;margin:0;font-weight:800;letter-spacing:-.02em}
 header p{margin:2px 0 0;font-size:14px;font-weight:600;line-height:1.4}
@@ -59,7 +61,7 @@ header p{margin:2px 0 0;font-size:14px;font-weight:600;line-height:1.4}
 <symbol id="m-sleep" viewBox="0 0 100 96"><use href="#dg"/><path d="M30 50 Q36 55 42 50M58 50 Q64 55 70 50" stroke="#3a2a22" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M45 73 Q50 76 55 73" stroke="#3a2a22" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="78" y="20" font-size="16" font-weight="900" fill="#7290ff" font-family="Nunito">z</text><text x="88" y="10" font-size="11" font-weight="900" fill="#7290ff" font-family="Nunito">z</text></symbol>
 <symbol id="paw" viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.5" ry="4.5"/><circle cx="5.5" cy="9.5" r="2.4"/><circle cx="10" cy="5.5" r="2.4"/><circle cx="14" cy="5.5" r="2.4"/><circle cx="18.5" cy="9.5" r="2.4"/></symbol>
 </defs></svg>
-<header class="wrap"><div class="hero"><svg class="masc" id="masc" viewBox="0 0 100 96" aria-hidden="true"><use href="#m-normal"/></svg><div class="bub"><h1>タスク <span id="today"></span></h1><p id="msg">読み込み中…</p></div></div></header>
+<header class="wrap"><div class="hero"><svg class="masc" id="masc" viewBox="0 0 100 96" aria-hidden="true"><use href="#m-normal"/></svg><div class="bub"><h1><button id="grpBtn" class="gb" aria-label="グループを切り替え">タスク ▾</button> <span id="today"></span></h1><p id="msg">読み込み中…</p></div></div></header>
 <section class="wrap"><div class="sum" id="sum"></div></section>
 
 <style>
@@ -136,6 +138,9 @@ button.sec span:last-child{color:var(--mut)}
 .add input{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;min-height:44px}
 </style>
 <section id="setv" class="wrap" hidden>
+  <h2>グループ</h2><p class="h"><b id="grpName"></b>　この招待リンクを送った人だけが、このグループに参加できます。</p>
+  <div class="add"><input id="invUrl" readonly aria-label="招待リンク"><button class="btn p" id="invCopy" type="button">コピー</button></div>
+  <div class="acts"><button class="btn" id="grpOpen2" type="button">グループを切り替え・作成</button><button class="btn d" id="grpLeave" type="button">このグループから抜ける</button></div>
   <h2>カテゴリ</h2><p class="h">タスクの分類。いつでも追加・削除できます。</p>
   <div class="chips" id="cats"></div>
   <form class="add" id="catAdd"><input id="catIn" placeholder="例：事務" maxlength="20"><button class="btn p">追加</button></form>
@@ -191,13 +196,22 @@ button.sec span:last-child{color:var(--mut)}
   <div class="chips" id="whoList"></div>
   <form class="add" id="whoAdd" style="margin-top:8px"><input id="whoIn" placeholder="新しく名前を追加" maxlength="20"><button class="btn p">追加して選ぶ</button></form>
   <div class="acts"><button class="btn" id="whoClose" type="button">閉じる</button></div></div></div>
+<div class="ov" id="grp" hidden><div class="sh"><h2>グループ</h2>
+  <div class="chips" id="grpList"></div>
+  <h2 style="font-size:15px;margin-top:18px">新しいグループを作る</h2>
+  <form class="add" id="grpAdd"><input id="grpIn" placeholder="例：多摩営業所チーム" maxlength="30"><button class="btn p">作成</button></form>
+  <label id="migWrap" class="meta" style="display:flex;gap:8px;align-items:center;margin-top:8px" hidden><input type="checkbox" id="mig" checked> <span id="migTxt"></span></label>
+  <p class="meta" style="margin-top:10px;white-space:normal">ほかのグループに入るときは、メンバーから届いた招待リンクを開いてください。</p>
+  <div class="acts"><button class="btn" id="grpClose" type="button">閉じる</button></div></div></div>
+<div class="ov" id="joinOv" hidden><div class="sh"><h2 id="joinT">グループに参加</h2><p class="meta" id="joinD" style="white-space:normal;margin:-6px 0 12px"></p>
+  <div class="acts"><button class="btn p" id="joinY">参加する</button><button class="btn" id="joinN">やめる</button></div></div></div>
 <div id="toast" hidden></div>
 
 <script src="firebase-config.js"></script>
 <script type="module">
 import {WD,ymd,pd,isOff,today as tdy,range as rng,ruleText,startOf,occurrences} from './logic.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,getDoc,getDocs} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getMessaging,getToken,onMessage,isSupported} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
 {
@@ -206,7 +220,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clone=o=>JSON.parse(JSON.stringify(o||{}));
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const LS=k=>{try{return localStorage.getItem(k)}catch{return null}},LSset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
-let fold={next:true,next2:true},db=null,app=null,me=LS('taskapp.me'),tasks=[],cfg={cats:[],fields:[]},checks={},members={},view='todo',open='',editId=null,canW=null,chain=Promise.resolve(),askFn=null,cur=[];
+let fold={next:true,next2:true},db=null,app=null,uid=null,gid=null,me=null,tasks=[],cfg={cats:[],fields:[]},checks={},members={},view='todo',open='',editId=null,canW=null,chain=Promise.resolve(),askFn=null,cur=[];
+const D=(...p)=>doc(db,'groups',gid,...p),C=(...p)=>collection(db,'groups',gid,...p);
 const today=()=>tdy(),range=()=>rng(today());
 const dname=id=>members[id]?.name||'（不明）';
 const mine=()=>checks[me]||{done:{},memo:{}};
@@ -240,7 +255,7 @@ function render(){
   $('#sum').innerHTML=[['over','超過',c.over,1],['today','今日',c.today,1],['week','7日以内',c.week,0],['all','未完了',c.all,0]].map(([k,l,n,h])=>`<button data-j="${k}" class="${n?(h?'h':''):'z'}"><b>${n}</b><span>${l}</span></button>`).join('');
   const mood=!tasks.length?'normal':c.over?'worry':!c.all?'sleep':c.today||c.week?'normal':'happy';
   $('#masc').innerHTML=`<use href="#m-${mood}"/>`;
-  $('#msg').textContent=!db?'データに接続しています…':!tasks.length?'右下の ＋ からタスクを登録してね！':c.over?`期限すぎが${c.over}件あるよ。まずはここから片付けよう`:c.today?`今日しめきりが${c.today}件！一緒にがんばろう`:!c.all?'ぜんぶ終わったよ、おつかれさま！':c.week?`7日以内に${c.week}件。ひとつずつ進めよう`:'しばらく余裕あり。いい感じ！';
+  $('#msg').textContent=!db?'データに接続しています…':!gid?'グループを作るか、招待リンクから参加してね':!tasks.length?'右下の ＋ からタスクを登録してね！':c.over?`期限すぎが${c.over}件あるよ。まずはここから片付けよう`:c.today?`今日しめきりが${c.today}件！一緒にがんばろう`:!c.all?'ぜんぶ終わったよ、おつかれさま！':c.week?`7日以内に${c.week}件。ひとつずつ進めよう`:'しばらく余裕あり。いい感じ！';
   drawTl(todo);
   if(view==='set'){renderSet();return}
   if(!db)return;
@@ -283,8 +298,8 @@ const CHEER=['やったね','ナイス','おつかれさま','その調子'];
 function pop(){toast('こむぎ：'+CHEER[Math.floor(Math.random()*CHEER.length)]+'！');const m=$('#masc');m.classList.remove('jump');void m.getBoundingClientRect();m.classList.add('jump')}
 function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
 function fail(e){console.error(e);toast(e?.code==='resource-exhausted'?'無料枠の上限に達しました。しばらく待ってください':e?.code==='permission-denied'?'保存する権限がありません（Firebaseの設定を確認）':'保存できませんでした。もう一度お試しください')}
-function writeMine(o){checks[me]=o;render();chain=chain.then(()=>setDoc(doc(db,'checks',me),o)).catch(fail)}
-function saveCfg(){const o=clone(cfg);renderSet();setDoc(doc(db,'config','main'),{cats:o.cats||[],fields:o.fields||[]}).catch(fail)}
+function writeMine(o){checks[me]=o;render();chain=chain.then(()=>setDoc(D('checks',me),o)).catch(fail)}
+function saveCfg(){const o=clone(cfg);renderSet();setDoc(D('config','main'),{cats:o.cats||[],fields:o.fields||[]}).catch(fail)}
 function goTo(k){open=k;if(view!=='all'&&view!=='todo')setView('todo');else render();setTimeout(()=>document.querySelector(`.it[data-k="${CSS.escape(k)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}),30)}
 
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(view!=='todo')setView('todo');const j=b.dataset.j;if(j==='all')return window.scrollTo({top:0,behavior:'smooth'});const el=$('#s-'+j);if(el)el.scrollIntoView({behavior:'smooth'})});
@@ -295,7 +310,7 @@ $('#list').addEventListener('click',e=>{
   if(e.target.closest('.ck')){if(!me||!members[me]){$('#who').hidden=false;return toast('最初に名前を選んでね')}const o=clone(mine());o.done=o.done||{};if(o.done[k])delete o.done[k];else{o.done[k]=Date.now();pop()}writeMine(o);return}
   if(e.target.closest('.sm')){const o=clone(mine());o.memo=o.memo||{};const v=$('#mm').value.trim();if(v)o.memo[k]=v;else delete o.memo[k];writeMine(o);toast('メモを保存しました');return}
   if(e.target.closest('.ed')){openForm(t);return}
-  if(e.target.closest('.dl')){ask(`「${t.title}」を削除しますか？${t.kind==='repeat'?'定例なので今後の分もすべて消えます。':''}`,()=>deleteDoc(doc(db,'tasks',tid)).catch(fail));return}
+  if(e.target.closest('.dl')){ask(`「${t.title}」を削除しますか？${t.kind==='repeat'?'定例なので今後の分もすべて消えます。':''}`,()=>deleteDoc(D('tasks',tid)).catch(fail));return}
   if(e.target.closest('.bd')){open=open===k?'':k;render()}
 });
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('bd'))e.target.click()});
@@ -305,7 +320,7 @@ $('#fc').addEventListener('change',render);$('#fk').addEventListener('change',re
 $('#catAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#catIn').value.trim();if(!v||cfg.cats.includes(v))return;cfg.cats=[...cfg.cats,v];$('#catIn').value='';saveCfg()});
 $('#fldAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#fldIn').value.trim();if(!v)return;cfg.fields=[...cfg.fields,{id:'f'+Date.now().toString(36),label:v}];$('#fldIn').value='';saveCfg()});
 $('#setv').addEventListener('click',e=>{const rc=e.target.closest('[data-rc]'),rf=e.target.closest('[data-rf]'),rm=e.target.closest('[data-rm]');
-  if(rm){const id=rm.dataset.rm;ask(`「${dname(id)}」をメンバーから外しますか？その人のチェックとメモも消えます。`,()=>{deleteDoc(doc(db,'members',id)).catch(fail);deleteDoc(doc(db,'checks',id)).catch(fail);if(id===me){me=null;LSset('taskapp.me',null)}})}
+  if(rm){const id=rm.dataset.rm;ask(`「${dname(id)}」をメンバーから外しますか？その人のチェックとメモも消えます。`,()=>{deleteDoc(D('members',id)).catch(fail);deleteDoc(D('checks',id)).catch(fail);if(id===me){me=null;LSset('taskapp.me.'+gid,null)}})}
   if(rc){const c=cfg.cats[+rc.dataset.rc];ask(`カテゴリ「${c}」を削除しますか？（タスクは残ります）`,()=>{cfg.cats=cfg.cats.filter(x=>x!==c);saveCfg()})}
   if(rf){const f=cfg.fields[+rf.dataset.rf];ask(`項目「${f.label}」を削除しますか？入力済みの内容も表示されなくなります。`,()=>{cfg.fields=cfg.fields.filter(x=>x.id!==f.id);saveCfg()})}});
 function ask(t,fn){$('#askT').textContent=t;askFn=fn;$('#ask').hidden=false}
@@ -341,52 +356,109 @@ $('#tf').addEventListener('submit',async e=>{e.preventDefault();
   if(kind==='once')o.due=$('#fDue').value;
   else{o.rule={type:ty,day:day||1,nth:+$('#rNth').value,wd:+$('#rWd').value,shift:$('#rShift').value};o.start=$('#fStart').value||ymd(today())}
   $('#sheet').hidden=true;
-  try{if(editId)await setDoc(doc(db,'tasks',editId),o);else await addDoc(collection(db,'tasks'),o);toast('保存しました')}catch(x){fail(x)}
+  try{if(editId)await setDoc(D('tasks',editId),o);else await addDoc(C('tasks'),o);toast('保存しました')}catch(x){fail(x)}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 
 /* ---- 名前えらび ---- */
-function pick(id){me=id;LSset('taskapp.me',id);$('#who').hidden=true;const tk=LS('taskapp.push');if(tk)setDoc(doc(db,'tokens',tk),{member:id,at:Date.now()},{merge:true}).catch(()=>{});render();renderSet();toast(`${dname(id)} として使います`)}
+function regToken(){const tk=LS('taskapp.push');if(tk&&gid&&me)setDoc(D('tokens',tk),{member:me,at:Date.now()}).catch(()=>{})}
+function pick(id){me=id;LSset('taskapp.me.'+gid,id);$('#who').hidden=true;regToken();render();renderSet();toast(`${dname(id)} として使います`)}
 $('#whoList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pick(b.dataset.pick)});
-$('#whoAdd').addEventListener('submit',async e=>{e.preventDefault();const v=$('#whoIn').value.trim();if(!v)return;
+$('#whoAdd').addEventListener('submit',async e=>{e.preventDefault();const v=$('#whoIn').value.trim();if(!v||!gid)return;
   const dup=Object.keys(members).find(id=>members[id].name===v);if(dup)return pick(dup);
-  try{const r=await addDoc(collection(db,'members'),{name:v,createdAt:Date.now()});members[r.id]={name:v};$('#whoIn').value='';pick(r.id)}catch(x){fail(x)}});
+  try{const r=await addDoc(C('members'),{name:v,createdAt:Date.now()});members[r.id]={name:v};$('#whoIn').value='';pick(r.id)}catch(x){fail(x)}});
 $('#whoClose').addEventListener('click',()=>$('#who').hidden=true);
 $('#switchMe').addEventListener('click',()=>{renderSet();$('#who').hidden=false});
+
+/* ---- グループ ---- */
+let unsubs=[];
+const myGroups=()=>{try{return JSON.parse(LS('taskapp.groups')||'[]')}catch{return[]}};
+const saveGroups=a=>LSset('taskapp.groups',JSON.stringify(a));
+const inviteUrl=id=>location.origin+location.pathname+'?join='+id;
+function renderGroups(){
+  const gs=myGroups(),g=gs.find(x=>x.id===gid);
+  $('#grpBtn').textContent=(g?.name||'グループ未選択')+' ▾';
+  $('#grpList').innerHTML=gs.map(x=>`<button class="chip${x.id===gid?' on':''}" data-g="${esc(x.id)}" style="padding-right:12px">${esc(x.name)}</button>`).join('')||'<span class="meta">まだグループがありません</span>';
+  $('#grpName').textContent=g?.name||'';$('#invUrl').value=gid?inviteUrl(gid):'';
+}
+function openGroup(id){
+  unsubs.forEach(u=>u());unsubs=[];gid=id||null;LSset('taskapp.cur',gid);
+  tasks=[];cfg={cats:[],fields:[]};checks={};members={};open='';me=gid?LS('taskapp.me.'+gid):null;
+  $('#grp').hidden=true;$('#who').hidden=true;renderGroups();render();renderSet();
+  if(!gid){$('#fab').hidden=true;$('#list').innerHTML='<p class="empty">右上の「グループ未選択 ▾」から、グループを作るか招待リンクで参加してください</p>';$('#grp').hidden=false;showMig();return}
+  $('#fab').hidden=false;$('#list').innerHTML='<p class="empty">読み込み中…</p>';
+  const tm=setTimeout(()=>{if(!tasks.length)$('#list').innerHTML='<p class="empty">データにまだ接続できません。通信状況を確認してください</p>'},10000);
+  const er=e=>{clearTimeout(tm);console.error(e);$('#list').innerHTML=`<p class="empty">${e?.code==='permission-denied'?'このグループを見る権限がありません。招待リンクから入り直してください':'データの読み込みに失敗しました'}</p>`};
+  let gotMem=false;const me0=gid;
+  unsubs.push(onSnapshot(doc(db,'groups',gid),s=>{if(!s.exists())return;const n=s.data().name,gs=myGroups(),g=gs.find(x=>x.id===me0);if(g&&g.name!==n){g.name=n;saveGroups(gs);renderGroups()}},()=>{}));
+  unsubs.push(onSnapshot(C('tasks'),s=>{clearTimeout(tm);tasks=s.docs.map(d=>({id:d.id,...d.data()}));render()},er));
+  unsubs.push(onSnapshot(D('config','main'),s=>{const d=s.exists()?s.data():{};cfg={cats:[...(d.cats||[])],fields:[...(d.fields||[])]};render();renderSet()},er));
+  unsubs.push(onSnapshot(C('checks'),s=>{checks={};for(const d of s.docs)checks[d.id]=d.data();render();renderSet()},er));
+  unsubs.push(onSnapshot(C('members'),s=>{members={};for(const d of s.docs)members[d.id]=d.data();
+    if(!gotMem&&!s.metadata.fromCache){gotMem=true;if(!me||!members[me])$('#who').hidden=false;else regToken()}
+    render();renderSet()},er));
+}
+const LEG=['tasks','members','checks','config','tokens'];
+let legacyN=0;
+async function showMig(){try{const s=await getDocs(collection(db,'tasks'));legacyN=s.size}catch{legacyN=0}
+  $('#migWrap').hidden=!legacyN;$('#migTxt').textContent=`前から入っているタスク${legacyN}件とメンバーをこのグループに引き継ぐ`}
+async function migrate(id){
+  const P=(...p)=>doc(db,'groups',id,...p);
+  for(const c of LEG){const s=await getDocs(collection(db,c));
+    for(const d of s.docs){const v=d.data();if(c==='tokens')await setDoc(P('tokens',d.id),{member:v.member,at:v.at||Date.now()});else await setDoc(P(c,d.id),v);await deleteDoc(d.ref)}}
+  const oldMe=LS('taskapp.me');if(oldMe){LSset('taskapp.me.'+id,oldMe);LSset('taskapp.me',null)}
+}
+$('#grpBtn').addEventListener('click',()=>{renderGroups();$('#grp').hidden=false;showMig()});
+$('#grpOpen2').addEventListener('click',()=>{renderGroups();$('#grp').hidden=false;showMig()});
+$('#grpClose').addEventListener('click',()=>$('#grp').hidden=true);
+$('#grpList').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)openGroup(b.dataset.g)});
+$('#grpAdd').addEventListener('submit',async e=>{e.preventDefault();const name=$('#grpIn').value.trim();if(!name)return;
+  try{const ref=doc(collection(db,'groups'));await setDoc(ref,{name,createdAt:Date.now()});await setDoc(doc(db,'groups',ref.id,'uids',uid),{at:Date.now()});
+    if(legacyN&&$('#mig').checked){toast('データを引き継いでいます…');await migrate(ref.id);legacyN=0}
+    saveGroups([...myGroups(),{id:ref.id,name}]);$('#grpIn').value='';openGroup(ref.id);toast(`「${name}」を作りました。設定タブの招待リンクを送ってね`)}catch(x){fail(x)}});
+$('#invCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#invUrl').value);toast('招待リンクをコピーしました')}catch{$('#invUrl').select();toast('リンクを長押ししてコピーしてください')}});
+$('#grpLeave').addEventListener('click',()=>{if(!gid)return;const g=myGroups().find(x=>x.id===gid);ask(`「${g?.name||'このグループ'}」から抜けますか？もう一度入るには招待リンクが必要です。`,async()=>{
+  const id=gid,tk=LS('taskapp.push');try{if(tk)await deleteDoc(D('tokens',tk));await deleteDoc(doc(db,'groups',id,'uids',uid))}catch(x){console.error(x)}
+  const gs=myGroups().filter(x=>x.id!==id);saveGroups(gs);LSset('taskapp.me.'+id,null);openGroup(gs[0]?.id||null)})});
+let joinId=null;
+async function showJoin(id){joinId=id;$('#joinOv').hidden=false;$('#joinT').textContent='グループに参加';$('#joinD').textContent='確認しています…';$('#joinY').hidden=true;
+  try{const s=await getDoc(doc(db,'groups',id));if(!s.exists()){$('#joinD').textContent='この招待リンクは無効です';return}
+    $('#joinT').textContent=`「${s.data().name}」に参加しますか？`;$('#joinD').textContent='参加すると、このグループのタスクを見たりチェックしたりできます。';$('#joinY').hidden=false;$('#joinY').dataset.name=s.data().name}
+  catch(x){console.error(x);$('#joinD').textContent='招待リンクを確認できませんでした'}}
+$('#joinY').addEventListener('click',async()=>{const id=joinId,name=$('#joinY').dataset.name;
+  try{await setDoc(doc(db,'groups',id,'uids',uid),{at:Date.now()});const gs=myGroups().filter(x=>x.id!==id);saveGroups([...gs,{id,name}]);$('#joinOv').hidden=true;openGroup(id);toast(`「${name}」に参加しました`)}catch(x){fail(x)}});
+$('#joinN').addEventListener('click',()=>$('#joinOv').hidden=true);
 
 /* ---- プッシュ通知 ---- */
 $('#pushBtn').addEventListener('click',async()=>{
   const st=$('#pushSt');
+  if(!gid)return toast('先にグループを選んでね');
   if(!me||!members[me]){$('#who').hidden=false;return toast('先に名前を選んでね')}
   try{
     if(!('serviceWorker' in navigator)||!(await isSupported())){st.textContent='この開き方では通知が使えません。iPhoneはホーム画面に追加してから開いてください';return}
-    if(!self.VAPID_KEY||self.VAPID_KEY.includes('ここに')){st.textContent='VAPIDキーが未設定です（firebase-config.js）';return}
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){st.textContent='通知が許可されませんでした。端末の設定から許可してください';return}
     const reg=await navigator.serviceWorker.register('./firebase-messaging-sw.js');
     const tk=await getToken(getMessaging(app),{vapidKey:self.VAPID_KEY,serviceWorkerRegistration:reg});
-    await setDoc(doc(db,'tokens',tk),{member:me,at:Date.now(),ua:navigator.userAgent.slice(0,120)});
-    LSset('taskapp.push',tk);st.textContent='この端末は通知オンです（毎朝8時ごろ）';toast('通知をオンにしました');
+    LSset('taskapp.push',tk);
+    for(const g of myGroups()){const m=LS('taskapp.me.'+g.id);if(m)await setDoc(doc(db,'groups',g.id,'tokens',tk),{member:m,at:Date.now(),ua:navigator.userAgent.slice(0,120)}).catch(()=>{})}
+    st.textContent='この端末は通知オンです（毎朝8時ごろ）';toast('通知をオンにしました');
   }catch(x){console.error(x);st.textContent='通知をオンにできませんでした：'+(x?.message||x)}
 });
 
 /* ---- 起動 ---- */
 (async()=>{
   render();
-  const C=self.FIREBASE_CONFIG;
-  if(!C||!C.apiKey||C.apiKey.includes('ここに')){$('#msg').textContent='firebase-config.js を設定してね';$('#list').innerHTML='<p class="empty">Firebaseの設定がまだです。READMEの手順で firebase-config.js を書き換えてください</p>';return}
-  const tm=setTimeout(()=>{if(!tasks.length)$('#list').innerHTML='<p class="empty">データにまだ接続できません。通信状況を確認してください</p>'},10000);
-  app=initializeApp(C);const auth=getAuth(app);
-  try{await signInAnonymously(auth)}catch(x){clearTimeout(tm);console.error(x);$('#list').innerHTML='<p class="empty">ログインできませんでした。Firebaseで「匿名」ログインが有効か確認してください</p>';return}
-  db=getFirestore(app);$('#fab').hidden=false;
-  const er=e=>{clearTimeout(tm);console.error(e);toast(e?.code==='permission-denied'?'読み込みの権限がありません（ルール設定を確認）':'データの読み込みに失敗しました')};
-  let gotMem=false;
-  onSnapshot(collection(db,'tasks'),s=>{clearTimeout(tm);tasks=s.docs.map(d=>({id:d.id,...d.data()}));render()},er);
-  onSnapshot(doc(db,'config','main'),s=>{const d=s.exists()?s.data():{};cfg={cats:[...(d.cats||[])],fields:[...(d.fields||[])]};render();renderSet()},er);
-  onSnapshot(collection(db,'checks'),s=>{checks={};for(const d of s.docs)checks[d.id]=d.data();render();renderSet()},er);
-  onSnapshot(collection(db,'members'),s=>{members={};for(const d of s.docs)members[d.id]=d.data();
-    if(!gotMem&&!s.metadata.fromCache){gotMem=true;if(!me||!members[me])$('#who').hidden=false}
-    render();renderSet()},er);
+  const C0=self.FIREBASE_CONFIG;
+  if(!C0||!C0.apiKey||C0.apiKey.includes('ここに')){$('#list').innerHTML='<p class="empty">Firebaseの設定がまだです</p>';return}
+  app=initializeApp(C0);const auth=getAuth(app);
+  try{uid=(await signInAnonymously(auth)).user.uid}catch(x){console.error(x);$('#list').innerHTML='<p class="empty">ログインできませんでした。時間をおいて開き直してください</p>';return}
+  db=getFirestore(app);
+  const q=new URLSearchParams(location.search),join=q.get('join'),g=q.get('g');
+  if(join||g)history.replaceState(null,'',location.pathname);
+  const gs=myGroups(),cur=LS('taskapp.cur');
+  openGroup((g&&gs.some(x=>x.id===g)&&g)||(cur&&gs.some(x=>x.id===cur)&&cur)||gs[0]?.id||null);
+  if(join&&!gs.some(x=>x.id===join))showJoin(join);else if(join)openGroup(join);
   isSupported().then(ok=>{if(ok)onMessage(getMessaging(app),p=>toast(p.notification?.title||'リマインドがあります'))}).catch(()=>{});
 })();
 }

@@ -6,11 +6,4 @@ importScripts(
 );
 firebase.initializeApp(self.FIREBASE_CONFIG);
 firebase.messaging();
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const url = new URL('./', self.registration.scope).href;
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    for (const w of ws) if (w.url.startsWith(url) && 'focus' in w) return w.focus();
-    return clients.openWindow(url);
-  }));
-});
+// 通知をタップしたときは、送信側で指定したリンク（グループ付きURL）をFirebaseが開く

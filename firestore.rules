@@ -1,9 +1,31 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // アプリを開いた人（匿名ログイン済み）だけが読み書きできる
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function signedIn() { return request.auth != null; }
+    function isMember(gid) {
+      return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/uids/$(request.auth.uid));
+    }
+
+    match /groups/{gid} {
+      // グループIDを知っている人（招待リンク）だけが名前を確認できる。一覧の取得は不可
+      allow get: if signedIn();
+      allow create: if signedIn();
+      allow update: if isMember(gid);
+
+      // 参加：自分の分だけ登録・削除できる
+      match /uids/{uid} {
+        allow get, create, delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      // グループの中身はメンバーだけ
+      match /{col}/{doc=**} {
+        allow read, write: if col != 'uids' && isMember(gid);
+      }
+    }
+
+    // 旧データ（グループ化前）。最初のグループへ引き継いだあと削除する
+    match /{col}/{doc} {
+      allow read, write: if signedIn() && col in ['tasks', 'members', 'checks', 'config', 'tokens'];
     }
   }
 }
