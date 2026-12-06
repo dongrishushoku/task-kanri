@@ -1,0 +1,21 @@
+name: 毎朝のリマインド
+
+on:
+  schedule:
+    - cron: '0 23 * * *'   # 毎日 8:00（日本時間）ごろ。GitHubの混雑で数分〜数十分遅れることがあります
+  workflow_dispatch:        # Actionsタブから手動でテスト送信できる
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/remind.mjs
+        env:
+          TZ: Asia/Tokyo
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          APP_URL: ${{ vars.APP_URL }}

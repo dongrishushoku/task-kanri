@@ -1,0 +1,9 @@
+{
+  "name": "work-task-app",
+  "private": true,
+  "type": "module",
+  "description": "毎朝のリマインド通知（GitHub Actionsで実行）",
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}
